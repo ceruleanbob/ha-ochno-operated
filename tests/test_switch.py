@@ -26,7 +26,7 @@ pytestmark = pytest.mark.usefixtures("mock_ochno")
 
 
 def _sent_configs(aioclient_mock: AiohttpClientMocker) -> list[dict[str, Any]]:
-    """The bodies of the settings changes sent to Ochno, in order."""
+    """Return the bodies of the settings changes sent to Ochno, in order."""
     return [
         body
         for method, url, body, _ in aioclient_mock.mock_calls

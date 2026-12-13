@@ -76,5 +76,28 @@
         "name": "Port {port}"
       }
     }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Ochno no longer accepts the sign-in."
+    },
+    "token_renewal_failed": {
+      "message": "Could not renew the Ochno sign-in."
+    },
+    "api_error": {
+      "message": "Ochno returned HTTP {status}."
+    },
+    "cannot_connect": {
+      "message": "Cannot reach Ochno: {error}"
+    },
+    "timeout": {
+      "message": "Ochno did not answer in time."
+    },
+    "change_rejected": {
+      "message": "Ochno did not accept the change: {error}"
+    },
+    "setting_not_reported": {
+      "message": "The hub did not report this setting, so it cannot be changed."
+    }
   }
 }

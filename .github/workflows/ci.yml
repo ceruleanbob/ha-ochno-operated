@@ -23,6 +23,8 @@ jobs:
         run: uvx ruff check .
       - name: Check formatting
         run: uvx ruff format --check .
+      - name: Type check
+        run: uv run --python 3.14 --group test mypy
       - name: Run tests
         run: uv run --python 3.14 --group test pytest -q
 

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -21,9 +21,8 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import OchnoConfigEntry
-from .coordinator import OchnoCoordinator
-from .entity import OchnoEntity, OchnoPortEntity
+from .coordinator import OchnoConfigEntry, OchnoCoordinator
+from .entity import Hub, OchnoEntity, OchnoPortEntity, async_add_hub_entities
 from .parsing import (
     allocated_power,
     from_milli,
@@ -34,6 +33,9 @@ from .parsing import (
     requested_power,
     to_float,
 )
+
+# Values come from the coordinator, so there is nothing to limit.
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -98,20 +100,21 @@ async def async_setup_entry(
     entry: OchnoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    entities: list[SensorEntity] = []
-    for hub_id, hub in coordinator.data.items():
-        entities.extend(
-            OchnoPortSensor(coordinator, hub_id, port, description)
-            for port in range(1, port_count(hub) + 1)
-            for description in PORT_SENSORS
-        )
+    """Set up the sensors for each hub."""
+
+    def entities(coordinator: OchnoCoordinator, hub_id: str, hub: Hub) -> Iterator[SensorEntity]:
+        for port in range(1, port_count(hub) + 1):
+            for description in PORT_SENSORS:
+                yield OchnoPortSensor(coordinator, hub_id, port, description)
         if "otp" in hub_state(hub):
-            entities.append(OchnoTemperatureProtection(coordinator, hub_id))
-    async_add_entities(entities)
+            yield OchnoTemperatureProtection(coordinator, hub_id)
+
+    async_add_hub_entities(entry, async_add_entities, entities)
 
 
 class OchnoPortSensor(OchnoPortEntity, SensorEntity):
+    """One charging figure of a port."""
+
     entity_description: OchnoPortSensorDescription
 
     def __init__(
@@ -121,18 +124,23 @@ class OchnoPortSensor(OchnoPortEntity, SensorEntity):
         port: int,
         description: OchnoPortSensorDescription,
     ) -> None:
+        """Initialize the sensor."""
         super().__init__(coordinator, hub_id, port, description.key)
         self.entity_description = description
 
     @property
+    @override
     def native_value(self) -> Any:
+        """Return the value, or the empty value while nothing is plugged in."""
         if port_is_connected(self.hub, self.port) is False:
             return self.entity_description.empty_value
         charging = port_charging(self.hub, self.port)
         return self.entity_description.value_fn(charging) if charging else None
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return what the plugged-in device requested, for the power sensor."""
         if self.entity_description.attributes_fn is None:
             return None
         return self.entity_description.attributes_fn(port_charging(self.hub, self.port))
@@ -145,8 +153,11 @@ class OchnoTemperatureProtection(OchnoEntity, SensorEntity):
     _attr_translation_key = "over_temperature_protection"
 
     def __init__(self, coordinator: OchnoCoordinator, hub_id: str) -> None:
+        """Initialize the sensor."""
         super().__init__(coordinator, hub_id, "otp")
 
     @property
+    @override
     def native_value(self) -> str | None:
+        """Return the protection state."""
         return hub_state(self.hub).get("otp")

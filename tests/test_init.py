@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import copy
 from datetime import timedelta
 from http import HTTPStatus
 import time
+from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
@@ -139,3 +141,43 @@ async def test_entities_unavailable_when_ochno_fails(
     await hass.async_block_till_done()
 
     assert hass.states.get("binary_sensor.charger_online").state == "unavailable"
+
+
+async def test_hubs_added_and_removed_without_reload(
+    hass: HomeAssistant,
+    setup_integration: SetupIntegration,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    device_registry: dr.DeviceRegistry,
+    hubs: list[dict[str, Any]],
+    hub: dict[str, Any],
+) -> None:
+    """A hub added to the account appears; a removed one goes, with its device."""
+    aioclient_mock.get(HUBS_URL, json=hubs)
+    aioclient_mock.get(HUB_URL, json=hub)
+    entry = await setup_integration()
+
+    # A different hub: its own id, name and network addresses.
+    second = copy.deepcopy(hub) | {"id": "hub-2", "name": "Desk"}
+    second["data"] |= {"ethernetmac": "02000000BB01", "wifimac": "02000000BB02"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(HUBS_URL, json=[*hubs, {"id": "hub-2", "name": "Desk"}])
+    aioclient_mock.get(HUB_URL, json=hub)
+    aioclient_mock.get(f"{HUBS_URL}/hub-2", json=second)
+    freezer.tick(timedelta(seconds=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.desk_port_1_power") is not None
+    assert device_registry.async_get_device_by_identifier((DOMAIN, "hub-2"), entry.entry_id)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(HUBS_URL, json=hubs)
+    aioclient_mock.get(HUB_URL, json=hub)
+    freezer.tick(timedelta(seconds=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert device_registry.async_get_device_by_identifier((DOMAIN, "hub-2"), entry.entry_id) is None
+    assert hass.states.get("sensor.desk_port_1_power") is None
+    assert device_registry.async_get_device_by_identifier((DOMAIN, HUB_ID), entry.entry_id)

@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from . import OchnoConfigEntry
+from .coordinator import OchnoConfigEntry
 
 TO_REDACT = {
     # Sign-in
@@ -38,6 +38,7 @@ TO_REDACT = {
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: OchnoConfigEntry
 ) -> dict[str, Any]:
+    """Return diagnostics for a config entry."""
     return {
         "entry": async_redact_data(entry.data, TO_REDACT),
         # Keyed by position: hub ids are redacted.

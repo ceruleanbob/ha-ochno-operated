@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
+from typing import Any
+from unittest.mock import patch
+
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 import pytest
+from pytest_homeassistant_custom_component.common import snapshot_platform
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from syrupy.assertion import SnapshotAssertion
 
-from .conftest import HUB_ID, SetupIntegration
+from custom_components.ochno.const import HUBS_URL
+
+from .conftest import HUB_ID, HUB_URL, SetupIntegration
 
 pytestmark = pytest.mark.usefixtures("mock_ochno")
 
@@ -90,3 +98,37 @@ async def test_entity_count(
     entry = await setup_integration()
     entities = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
     assert len(entities) == 2 + 4 * 7
+
+
+async def test_offline_hub(
+    hass: HomeAssistant,
+    setup_integration: SetupIntegration,
+    aioclient_mock: AiohttpClientMocker,
+    hubs: list[dict[str, Any]],
+    hub: dict[str, Any],
+) -> None:
+    """While the hub is offline its readings are unavailable, not stale."""
+    hub["data"]["presence"] = False
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(HUBS_URL, json=hubs)
+    aioclient_mock.get(HUB_URL, json=hub)
+    await setup_integration()
+
+    assert _state(hass, "binary_sensor.charger_online") == STATE_OFF
+    assert _state(hass, "sensor.charger_port_1_power") == STATE_UNAVAILABLE
+    assert _state(hass, "binary_sensor.charger_port_1_connected") == STATE_UNAVAILABLE
+    assert _state(hass, "switch.charger_port_1") == STATE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("platform", [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH])
+async def test_snapshots(
+    hass: HomeAssistant,
+    setup_integration: SetupIntegration,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    platform: Platform,
+) -> None:
+    """Every entity's registry entry and state match the saved snapshot."""
+    with patch("custom_components.ochno.PLATFORMS", [platform]):
+        entry = await setup_integration()
+    await snapshot_platform(hass, entity_registry, snapshot, entry.entry_id)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 import logging
-from typing import Any
+from typing import Any, override
 
 from aiohttp import ClientError, ClientResponseError
 from homeassistant.config_entries import ConfigEntry
@@ -15,6 +15,7 @@ from homeassistant.exceptions import (
     OAuth2TokenRequestBaseError,
     OAuth2TokenRequestReauthError,
 )
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import OchnoApi
@@ -23,17 +24,16 @@ from .const import DOMAIN, UPDATE_INTERVAL
 _LOGGER = logging.getLogger(__name__)
 
 type OchnoData = dict[str, dict[str, Any]]
+type OchnoConfigEntry = ConfigEntry[OchnoCoordinator]
 
 
 class OchnoCoordinator(DataUpdateCoordinator[OchnoData]):
-    """Hub details keyed by hub id.
+    """Fetch every hub of the account, keyed by hub id."""
 
-    Hubs added to the account after setup appear when the entry is reloaded.
-    """
+    config_entry: OchnoConfigEntry
 
-    config_entry: ConfigEntry
-
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, api: OchnoApi) -> None:
+    def __init__(self, hass: HomeAssistant, entry: OchnoConfigEntry, api: OchnoApi) -> None:
+        """Initialize the coordinator."""
         super().__init__(
             hass,
             _LOGGER,
@@ -44,7 +44,9 @@ class OchnoCoordinator(DataUpdateCoordinator[OchnoData]):
         self.api = api
         self._config_locks: dict[str, asyncio.Lock] = {}
 
+    @override
     async def _async_update_data(self) -> OchnoData:
+        """Fetch the hub list, then each hub's details."""
         try:
             hubs: OchnoData = {}
             for summary in await self.api.async_get_hubs():
@@ -57,14 +59,42 @@ class OchnoCoordinator(DataUpdateCoordinator[OchnoData]):
             # Ochno refused to renew the sign-in; this starts re-authentication.
             raise
         except OAuth2TokenRequestBaseError as err:
-            raise UpdateFailed("Cannot renew the Ochno sign-in") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="token_renewal_failed"
+            ) from err
         except ClientResponseError as err:
             if err.status in (401, 403):
-                raise ConfigEntryAuthFailed("Ochno no longer accepts the sign-in") from err
-            raise UpdateFailed(f"Ochno returned HTTP {err.status}") from err
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN, translation_key="auth_failed"
+                ) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="api_error",
+                translation_placeholders={"status": str(err.status)},
+            ) from err
         except (ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"Cannot reach Ochno: {err}") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="cannot_connect",
+                translation_placeholders={"error": str(err)},
+            ) from err
+
+        if self.data is not None:
+            self._remove_devices(self.data.keys() - hubs.keys())
         return hubs
+
+    def _remove_devices(self, hub_ids: set[str]) -> None:
+        """Remove the devices of hubs no longer in the account."""
+        device_registry = dr.async_get(self.hass)
+        for hub_id in hub_ids:
+            device = device_registry.async_get_device_by_identifier(
+                (DOMAIN, hub_id), self.config_entry.entry_id
+            )
+            if device is not None:
+                _LOGGER.info("Removing %s: it is no longer in the Ochno account", device.name)
+                device_registry.async_update_device(
+                    device.id, remove_config_entry_id=self.config_entry.entry_id
+                )
 
     async def async_send_hub_config(
         self, hub_id: str, build: Callable[[dict[str, Any]], dict[str, Any]]

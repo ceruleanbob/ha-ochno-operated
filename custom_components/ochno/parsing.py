@@ -32,6 +32,7 @@ READ_ONLY_CONFIG_KEYS = frozenset({"t", "certprovisioned"})
 
 
 def _dict(value: Any) -> dict[str, Any]:
+    """Return the value if it is a dict, else an empty one."""
     return value if isinstance(value, dict) else {}
 
 
@@ -46,6 +47,7 @@ def unwrap(body: Any) -> Any:
 
 
 def to_float(value: Any) -> float | None:
+    """Return the value as a float, or None if it is not a number."""
     if value is None or isinstance(value, bool):
         return None
     try:
@@ -61,18 +63,28 @@ def from_milli(value: Any) -> float | None:
 
 
 def hub_data(hub: dict[str, Any]) -> dict[str, Any]:
+    """Return the hub's reported data."""
     return _dict(hub.get("data"))
 
 
+def hub_online(hub: dict[str, Any]) -> bool | None:
+    """Return whether Ochno can see the hub, or None if it does not say."""
+    presence = hub_data(hub).get("presence")
+    return None if presence is None else bool(presence)
+
+
 def hub_config(hub: dict[str, Any]) -> dict[str, Any]:
+    """Return the hub's settings."""
     return _dict(hub_data(hub).get("config"))
 
 
 def hub_state(hub: dict[str, Any]) -> dict[str, Any]:
+    """Return the hub's state."""
     return _dict(hub_data(hub).get("state"))
 
 
 def port_count(hub: dict[str, Any]) -> int:
+    """Return how many ports the hub has."""
     for ports in (hub_config(hub).get("enabledports"), hub_state(hub).get("connected")):
         if isinstance(ports, list) and ports:
             return len(ports)
@@ -80,7 +92,7 @@ def port_count(hub: dict[str, Any]) -> int:
 
 
 def port_connection(hub: dict[str, Any], port: int) -> dict[str, Any]:
-    """Connection details of a port; ports count from 1."""
+    """Return the connection details of a port; ports count from 1."""
     for connections in (hub.get("connections"), hub_data(hub).get("connections")):
         connection = _dict(connections).get(f"usb{port}")
         if isinstance(connection, dict):
@@ -89,10 +101,12 @@ def port_connection(hub: dict[str, Any], port: int) -> dict[str, Any]:
 
 
 def port_charging(hub: dict[str, Any], port: int) -> dict[str, Any]:
+    """Return the charging details of a port."""
     return _dict(port_connection(hub, port).get("charging"))
 
 
 def port_is_connected(hub: dict[str, Any], port: int) -> bool | None:
+    """Return whether something is plugged into a port."""
     connection = port_connection(hub, port)
     if "connected" in connection:
         return bool(connection["connected"])
@@ -103,6 +117,7 @@ def port_is_connected(hub: dict[str, Any], port: int) -> bool | None:
 
 
 def port_enabled(hub: dict[str, Any], port: int) -> bool | None:
+    """Return whether a port is turned on in the hub's settings."""
     enabled = hub_config(hub).get("enabledports")
     if isinstance(enabled, list) and len(enabled) >= port:
         return bool(enabled[port - 1])
@@ -120,7 +135,7 @@ def allocated_power(charging: dict[str, Any]) -> float | None:
 
 
 def requested_power(charging: dict[str, Any]) -> dict[str, float | None]:
-    """What the plugged-in device asked for."""
+    """Return what the plugged-in device asked for."""
     volts = from_milli(charging.get("requestedvoltage"))
     amps = from_milli(charging.get("requestedcurrent"))
     watts = None if volts is None or amps is None else round(volts * amps, 1)
@@ -128,7 +143,7 @@ def requested_power(charging: dict[str, Any]) -> dict[str, float | None]:
 
 
 def editable_config(hub: dict[str, Any]) -> dict[str, Any]:
-    """A copy of the hub's config, ready to change and send back.
+    """Return a copy of the hub's config, ready to change and send back.
 
     Ochno does not say whether a config PUT merges or replaces, so every
     setting is sent back rather than risk resetting the ones left out.
@@ -137,7 +152,7 @@ def editable_config(hub: dict[str, Any]) -> dict[str, Any]:
 
 
 def config_with_port(hub: dict[str, Any], port: int, enabled: bool) -> dict[str, Any]:
-    """The hub's config with one port turned on or off."""
+    """Return the hub's config with one port turned on or off."""
     config = editable_config(hub)
     ports = list(config.get("enabledports") or [])
     if len(ports) < port:
@@ -158,7 +173,7 @@ def format_mac(raw: Any) -> str | None:
 
 
 def _jwt_expiry(token: str) -> float | None:
-    """The ``exp`` claim of a JWT. Not verified: it is only used as a hint."""
+    """Return the ``exp`` claim of a JWT. Not verified: it is only used as a hint."""
     try:
         payload = token.split(".")[1]
         claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
@@ -184,7 +199,7 @@ def _seconds_until(expires_at: Any, now: float) -> float | None:
 
 
 def normalise_token(body: Any, now: float | None = None) -> dict[str, Any]:
-    """A standard OAuth2 token from any of Ochno's token response shapes.
+    """Return a standard OAuth2 token from any of Ochno's token response shapes.
 
     Raises ValueError when there is no access token.
     """

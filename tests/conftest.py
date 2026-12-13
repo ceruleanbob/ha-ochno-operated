@@ -41,7 +41,7 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 @pytest.fixture
 def hubs() -> list[dict[str, Any]]:
-    """The hub list Ochno returns."""
+    """Return the hub list Ochno sends."""
     return load_json("hubs.json")
 
 
@@ -68,7 +68,7 @@ def expires_at() -> float:
 
 @pytest.fixture
 def config_entry(expires_at: float) -> MockConfigEntry:
-    """A set-up Ochno account."""
+    """Return a set-up Ochno account."""
     return MockConfigEntry(
         domain=DOMAIN,
         title="Ochno Operated",

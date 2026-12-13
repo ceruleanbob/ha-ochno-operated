@@ -79,6 +79,10 @@ folder and restart Home Assistant.
 
 - The port switches send the hub's whole configuration back to Ochno with only
   that port changed, so other settings are kept.
+- Hubs added to or removed from your Ochno account appear or disappear within
+  about a minute, without restarting.
+- While a hub is offline, its port entities show as unavailable rather than
+  showing old readings. **Online** stays available and reads off.
 - If the Ochno sign-in expires, Home Assistant asks you to sign in again under
   **Settings → Devices & services**.
 - Ochno's API is described in its
