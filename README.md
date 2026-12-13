@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ceruleanbob/ha-ochno-operated/main/custom_components/ochno/brand/dark_icon@2x.png">
+    <img src="https://raw.githubusercontent.com/ceruleanbob/ha-ochno-operated/main/custom_components/ochno/brand/icon@2x.png" alt="" width="128" height="128">
+  </picture>
+</p>
+
 # Ochno Operated for Home Assistant
 
 A custom Home Assistant integration for [Ochno](https://ochno.com) hubs managed in
