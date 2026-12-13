@@ -1,0 +1,81 @@
+{
+  "id": "hub-1",
+  "name": "Charger",
+  "accountId": "account-1",
+  "spaceIds": ["space-1"],
+  "hwId": "H40000000000AA",
+  "data": {
+    "product": "O-PH-4",
+    "presence": true,
+    "customid": "10000000000000001",
+    "ethernetmac": "02000000AA01",
+    "wifimac": "02000000AA02",
+    "firmware": "1.0.0",
+    "network": {
+      "ip": "192.0.2.10",
+      "netmask": "255.255.255.0",
+      "gateway": "192.0.2.1"
+    },
+    "state": {
+      "connected": [1, 1, 1, 0],
+      "otp": "normal"
+    },
+    "config": {
+      "t": 1797000000,
+      "certprovisioned": true,
+      "customid": "10000000000000001",
+      "enabledports": [true, true, true, true],
+      "powerbalancingmode": "fairshare",
+      "powerstatic": [60, 60, 60, 60],
+      "chargingprotocols": {"SPR": true, "EPR": true, "PPS": true, "LQC": true},
+      "powerinterval": 600
+    }
+  },
+  "connections": {
+    "ethernet": {"enabled": true, "connected": false},
+    "wifi": {"enabled": true, "connected": true},
+    "usb1": {
+      "type": "usb-c",
+      "connected": true,
+      "charging": {
+        "mode": "SPR",
+        "requestedvoltage": 9000,
+        "requestedcurrent": 3000,
+        "allocatedpower": 27,
+        "measuredvoltage": 9208,
+        "measuredcurrent": 1850,
+        "measuredpower": 17.03
+      }
+    },
+    "usb2": {
+      "type": "usb-c",
+      "connected": true,
+      "charging": {
+        "mode": "SPR",
+        "requestedvoltage": 5000,
+        "requestedcurrent": 3000,
+        "allocatedpower": 15,
+        "measuredvoltage": 5184,
+        "measuredcurrent": 0,
+        "measuredpower": 0
+      }
+    },
+    "usb3": {
+      "type": "usb-c",
+      "connected": true,
+      "charging": {
+        "mode": "PPS",
+        "requestedvoltage": 15000,
+        "requestedcurrent": 3000,
+        "allocatedpower": null,
+        "measuredvoltage": 15290,
+        "measuredcurrent": 1310,
+        "measuredpower": 20.03
+      }
+    },
+    "usb4": {
+      "type": "usb-c",
+      "connected": false
+    }
+  }
+}

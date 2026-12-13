@@ -1,0 +1,16 @@
+{
+  "domain": "ochno",
+  "name": "Ochno Operated",
+  "codeowners": [
+    "@ceruleanbob"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "application_credentials"
+  ],
+  "documentation": "https://github.com/ceruleanbob/ha-ochno-operated",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/ceruleanbob/ha-ochno-operated/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

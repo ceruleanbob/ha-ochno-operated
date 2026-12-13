@@ -1,0 +1,20 @@
+{
+  "entity": {
+    "sensor": {
+      "port_charging_mode": {
+        "default": "mdi:usb-c-port"
+      },
+      "over_temperature_protection": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "critical": "mdi:thermometer-alert"
+        }
+      }
+    },
+    "switch": {
+      "port": {
+        "default": "mdi:usb-c-port"
+      }
+    }
+  }
+}

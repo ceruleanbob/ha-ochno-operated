@@ -1,0 +1,9 @@
+[
+  {
+    "id": "hub-1",
+    "name": "Charger",
+    "serialNumber": "10000000000000001",
+    "accountId": "account-1",
+    "spaceId": ["space-1"]
+  }
+]
