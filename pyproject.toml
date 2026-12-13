@@ -1,6 +1,6 @@
 [project]
 name = "ha-ochno-operated"
-version = "0.2.0"
+version = "0.2.1"
 description = "Home Assistant integration for Ochno hubs managed in Ochno Operated"
 requires-python = ">=3.13"
 

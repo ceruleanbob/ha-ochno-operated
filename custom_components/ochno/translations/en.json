@@ -1,6 +1,6 @@
 {
   "application_credentials": {
-    "description": "Create a custom integration in Ochno Operated (Account → Integrations → Custom Integrations → Create) with the redirect URI https://my.home-assistant.io/redirect/oauth and the scopes sub, email, hubs:read and hubs:write. Then enter its client ID and client secret here."
+    "description": "Create a custom integration in Ochno Operated (Account → Integrations → Custom Integrations → Create) with the redirect URI {redirect_uri} and the scopes {scopes}. Then enter its client ID and client secret here."
   },
   "config": {
     "step": {

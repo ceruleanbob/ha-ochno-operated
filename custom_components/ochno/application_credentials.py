@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import OAuth2TokenRequestConnectionError
 from homeassistant.helpers import config_entry_oauth2_flow
 
-from .const import OAUTH2_AUTHORIZE, OAUTH2_TOKEN
+from .const import OAUTH2_AUTHORIZE, OAUTH2_TOKEN, SCOPES
 from .parsing import normalise_token
 
 _LOGGER = logging.getLogger(__name__)
@@ -22,6 +22,14 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_get_authorization_server(hass: HomeAssistant) -> AuthorizationServer:
     return AuthorizationServer(authorize_url=OAUTH2_AUTHORIZE, token_url=OAUTH2_TOKEN)
+
+
+async def async_get_description_placeholders(hass: HomeAssistant) -> dict[str, str]:
+    """Values for the setup instructions shown with the credentials form."""
+    return {
+        "redirect_uri": config_entry_oauth2_flow.MY_AUTH_CALLBACK_PATH,
+        "scopes": ", ".join(SCOPES),
+    }
 
 
 async def async_get_auth_implementation(

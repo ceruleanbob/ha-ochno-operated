@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from http import HTTPStatus
+import json
+from pathlib import Path
+import re
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -15,11 +18,17 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
+from custom_components.ochno.application_credentials import (
+    async_get_description_placeholders,
+)
 from custom_components.ochno.const import DOMAIN, OAUTH2_AUTHORIZE, OAUTH2_TOKEN, USERINFO_URL
 
 from .conftest import CLIENT_ID, USER_ID
 
 REDIRECT_URI = "https://example.com/auth/external/callback"
+TRANSLATIONS = (
+    Path(__file__).parents[1] / "custom_components" / "ochno" / "translations" / "en.json"
+)
 
 pytestmark = pytest.mark.usefixtures("setup_credentials", "current_request_with_host")
 
@@ -194,3 +203,12 @@ async def test_reauth(
     assert result["reason"] == reason
     expected = "new-access" if reason == "reauth_successful" else "stored-access-token"
     assert config_entry.data["token"]["access_token"] == expected
+
+
+async def test_credentials_form_placeholders(hass: HomeAssistant) -> None:
+    """Every placeholder in the setup instructions gets a value."""
+    placeholders = await async_get_description_placeholders(hass)
+    description = json.loads(TRANSLATIONS.read_text())["application_credentials"]["description"]
+    assert set(re.findall(r"{(\w+)}", description)) == set(placeholders)
+    assert placeholders["redirect_uri"] == "https://my.home-assistant.io/redirect/oauth"
+    assert placeholders["scopes"] == "sub, email, hubs:read, hubs:write"
