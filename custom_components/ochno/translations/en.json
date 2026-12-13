@@ -40,11 +40,6 @@
         "name": "Port {port} connected"
       }
     },
-    "number": {
-      "power_interval": {
-        "name": "Power reporting interval"
-      }
-    },
     "sensor": {
       "port_power": {
         "name": "Port {port} power",

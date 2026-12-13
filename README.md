@@ -25,7 +25,6 @@ For each hub in your Ochno account, a device with:
 | Port *N* charging mode | e.g. SPR, EPR, PPS (diagnostic) |
 | Over-temperature protection | e.g. `normal` (diagnostic) |
 | Port *N* (switch) | Turns the port on or off (Ochno's "Enabled ports") |
-| Power reporting interval | How often the hub reports power to Ochno, 60–3600 s (configuration) |
 
 The power sensor also has the voltage, current and power the plugged-in device
 requested, as attributes.
@@ -35,8 +34,8 @@ requested, as attributes.
 The integration asks Ochno every 60 seconds, so plugging in, unplugging and
 going offline show within about a minute. Power, voltage and current are only
 as fresh as the hub's last report to Ochno, which by default is every
-**10 minutes**. Set **Power reporting interval** to 60 seconds for readings
-that are at most about two minutes old.
+**10 minutes**. Ochno's public API cannot read or change that interval, so
+the integration cannot either.
 
 ## Installation
 

@@ -11,7 +11,7 @@ from homeassistant.helpers import config_entry_oauth2_flow
 from .api import OchnoApi
 from .coordinator import OchnoCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
 
 type OchnoConfigEntry = ConfigEntry[OchnoCoordinator]
 
