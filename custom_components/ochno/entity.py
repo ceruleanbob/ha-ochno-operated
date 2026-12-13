@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
+from aiohttp import ClientError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -44,6 +47,14 @@ class OchnoEntity(CoordinatorEntity[OchnoCoordinator]):
     @property
     def available(self) -> bool:
         return super().available and self.hub_id in (self.coordinator.data or {})
+
+    async def _async_send_config(self, build: Callable[[dict[str, Any]], dict[str, Any]]) -> None:
+        try:
+            await self.coordinator.async_send_hub_config(self.hub_id, build)
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+        except (ClientError, TimeoutError) as err:
+            raise HomeAssistantError(f"Ochno did not accept the change: {err}") from err
 
 
 class OchnoPortEntity(OchnoEntity):

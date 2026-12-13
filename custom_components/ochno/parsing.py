@@ -127,13 +127,18 @@ def requested_power(charging: dict[str, Any]) -> dict[str, float | None]:
     return {"requested_voltage": volts, "requested_current": amps, "requested_power": watts}
 
 
-def config_with_port(hub: dict[str, Any], port: int, enabled: bool) -> dict[str, Any]:
-    """The hub's whole config with one port turned on or off.
+def editable_config(hub: dict[str, Any]) -> dict[str, Any]:
+    """A copy of the hub's config, ready to change and send back.
 
-    Ochno does not say whether a config PUT merges or replaces, so the rest
-    of the config is sent back unchanged rather than risk resetting it.
+    Ochno does not say whether a config PUT merges or replaces, so every
+    setting is sent back rather than risk resetting the ones left out.
     """
-    config = {k: v for k, v in hub_config(hub).items() if k not in READ_ONLY_CONFIG_KEYS}
+    return {k: v for k, v in hub_config(hub).items() if k not in READ_ONLY_CONFIG_KEYS}
+
+
+def config_with_port(hub: dict[str, Any], port: int, enabled: bool) -> dict[str, Any]:
+    """The hub's config with one port turned on or off."""
+    config = editable_config(hub)
     ports = list(config.get("enabledports") or [])
     if len(ports) < port:
         raise ValueError(f"Ochno did not report a setting for port {port}")

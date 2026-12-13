@@ -1,5 +1,10 @@
 {
   "entity": {
+    "number": {
+      "power_interval": {
+        "default": "mdi:timer-cog-outline"
+      }
+    },
     "sensor": {
       "port_charging_mode": {
         "default": "mdi:usb-c-port"

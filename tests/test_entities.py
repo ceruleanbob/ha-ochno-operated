@@ -76,6 +76,7 @@ async def test_unique_ids_are_stable(
         "sensor.charger_port_2_allocated_power": f"{HUB_ID}_port2_allocated_power",
         "sensor.charger_over_temperature_protection": f"{HUB_ID}_otp",
         "switch.charger_port_2": f"{HUB_ID}_port2_enabled",
+        "number.charger_power_reporting_interval": f"{HUB_ID}_power_interval",
     }
     for entity_id, unique_id in expected.items():
         assert entity_registry.async_get(entity_id).unique_id == unique_id
@@ -86,7 +87,7 @@ async def test_entity_count(
     setup_integration: SetupIntegration,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """One online sensor, one protection sensor, and 7 entities per port."""
+    """Online, protection and reporting interval, and 7 entities per port."""
     entry = await setup_integration()
     entities = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
-    assert len(entities) == 2 + 4 * 7
+    assert len(entities) == 3 + 4 * 7

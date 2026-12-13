@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from aiohttp import ClientError
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import OchnoConfigEntry
@@ -44,20 +42,7 @@ class OchnoPortSwitch(OchnoPortEntity, SwitchEntity):
         return port_enabled(self.hub, self.port)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._async_set_enabled(True)
+        await self._async_send_config(lambda hub: config_with_port(hub, self.port, True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._async_set_enabled(False)
-
-    async def _async_set_enabled(self, enabled: bool) -> None:
-        # The whole config is sent, so build it inside the lock: a change to
-        # another port a moment ago must be included, not undone.
-        async with self.coordinator.config_lock(self.hub_id):
-            try:
-                config = config_with_port(self.hub, self.port, enabled)
-                await self.coordinator.api.async_put_hub_config(self.hub_id, config)
-            except ValueError as err:
-                raise HomeAssistantError(str(err)) from err
-            except (ClientError, TimeoutError) as err:
-                raise HomeAssistantError(f"Ochno did not accept the change: {err}") from err
-            self.coordinator.async_set_hub_config(self.hub_id, config)
+        await self._async_send_config(lambda hub: config_with_port(hub, self.port, False))

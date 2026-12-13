@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import logging
 from typing import Any
 
@@ -43,10 +44,6 @@ class OchnoCoordinator(DataUpdateCoordinator[OchnoData]):
         self.api = api
         self._config_locks: dict[str, asyncio.Lock] = {}
 
-    def config_lock(self, hub_id: str) -> asyncio.Lock:
-        """Held while a hub's config is read, changed and sent back."""
-        return self._config_locks.setdefault(hub_id, asyncio.Lock())
-
     async def _async_update_data(self) -> OchnoData:
         try:
             hubs: OchnoData = {}
@@ -69,10 +66,18 @@ class OchnoCoordinator(DataUpdateCoordinator[OchnoData]):
             raise UpdateFailed(f"Cannot reach Ochno: {err}") from err
         return hubs
 
-    def async_set_hub_config(self, hub_id: str, config: dict[str, Any]) -> None:
-        """Show a config just sent to Ochno without waiting for the next poll."""
-        hub = self.data.get(hub_id)
-        if hub is None:
-            return
-        data = {**(hub.get("data") or {}), "config": config}
-        self.async_set_updated_data({**self.data, hub_id: {**hub, "data": data}})
+    async def async_send_hub_config(
+        self, hub_id: str, build: Callable[[dict[str, Any]], dict[str, Any]]
+    ) -> None:
+        """Send Ochno a config built from the hub's latest data, and show it.
+
+        The whole config is sent, so it is built inside a per-hub lock: a
+        change made a moment ago is included rather than undone.
+        """
+        async with self._config_locks.setdefault(hub_id, asyncio.Lock()):
+            hub = self.data[hub_id]
+            config = build(hub)
+            await self.api.async_put_hub_config(hub_id, config)
+            # Shown at once rather than after the next poll.
+            data = {**(hub.get("data") or {}), "config": config}
+            self.async_set_updated_data({**self.data, hub_id: {**hub, "data": data}})

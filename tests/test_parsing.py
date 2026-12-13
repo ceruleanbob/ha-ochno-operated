@@ -221,3 +221,12 @@ def test_token_not_an_object(body: Any) -> None:
 def test_user_identity(body: Any, expected: tuple[str | None, str | None]) -> None:
     """The user id and email are read from userinfo."""
     assert parsing.user_identity(body) == expected
+
+
+def test_editable_config_is_a_copy(hub: dict[str, Any]) -> None:
+    """Status fields are left out, and changing the copy leaves the hub alone."""
+    config = parsing.editable_config(hub)
+    assert "t" not in config
+    assert "certprovisioned" not in config
+    config["powerinterval"] = 60
+    assert hub["data"]["config"]["powerinterval"] == 600
