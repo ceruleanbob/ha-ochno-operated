@@ -44,6 +44,7 @@ as fresh as the hub's last report to Ochno, which by default is every
 **10 minutes**. Ochno's public API cannot read or change that interval, so
 the integration cannot either.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (HACS)
@@ -57,6 +58,7 @@ the integration cannot either.
 
 Copy `custom_components/ochno` into your Home Assistant `config/custom_components`
 folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 
