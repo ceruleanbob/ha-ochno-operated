@@ -1,10 +1,10 @@
 {
   "domain": "ochno",
   "name": "Ochno Operated",
+  "categories": ["plugs_switches", "energy.meters_monitoring"],
   "codeowners": [
     "@ceruleanbob"
   ],
-  "categories": ["plugs_switches"],
   "config_flow": true,
   "connectivity": ["cloud"],
   "dependencies": [
